@@ -70,8 +70,12 @@
   cursor: pointer;
 }
 
-.button_default,
 .button_join {
+  margin: 10px 0px 0px 10px;
+}
+
+.button_default,
+.button_stop {
   margin: 10px auto 0px 10px;
 }
 
@@ -91,4 +95,18 @@
   color: white;
   border-color:#ff4d4f;
   box-shadow:0 0 4px 0 #ff4d4f; 
+}
+
+.rooms {
+  padding: 10px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.video_container {
+  display: flex;
+  margin-right: 10px;
+  flex-direction: column;
+  width: 320px;
 }

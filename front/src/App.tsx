@@ -3,19 +3,27 @@ import React, { useEffect, useState } from 'react';
 import Media from './components/Vmeeting/Media';
 import { VmeetingTrackLocalVideo } from './libs/vmeeting/track';
 import { JitsiMediaDevices } from './libs/vmeeting/types';
+import { VmeetingUser } from './libs/vmeeting/user';
 import { useVmeeting } from './providers/Vmeeting';
+import { useVmeetingSpace } from './libs/vmeeting/hooks';
 
 import './App.css';
 
 function App() {
   const app = useVmeeting();
   const [video, setVideo] = useState<VmeetingTrackLocalVideo>();
+  const [rooms, setRooms] = useState<Map<string, { participants: Map<string, VmeetingUser> }>>(new Map());
   const [devices, setDevices] = useState<JitsiMediaDevices[]>();
 
+  const [displayName, setDisplayName] = useState('');
+  const onChangeDisplayName = (e: any) => {
+    setDisplayName(e.target.value);
+  };
   const [roomName, setRoomName] = useState('');
   const onChangeRoomName = (e: any) => {
     setRoomName(e.target.value);
   };
+  const [showLocal, setShowLocal] = useState(false);
 
   useEffect(() => {
     if (app?.me) {
@@ -44,6 +52,26 @@ function App() {
   useEffect(() => {
     document.getElementById('root')?.setAttribute('style', 'overflow-y: auto');
   }, []);
+
+  const { enterSpace, exitSpace, participants } = useVmeetingSpace();
+  const onClickJoin = () => {
+    if (roomName === '') {
+      alert('Room Name cannot be empty!');
+      return;
+    }
+    if(!video){
+      alert('No Video!');
+      return;
+    }
+    console.log(`Display Name is ${displayName}`);
+    console.log(`Entering ${roomName}..`);
+    enterSpace(roomName);
+    setShowLocal(true);
+  }
+  const onClickLeave = () => {
+    exitSpace();
+    setShowLocal(false);
+  }
 
   return (
     <div className="App" style={{ width: '100%', height: '100%', display: 'flex' }}>
@@ -82,14 +110,43 @@ function App() {
               }}>
               Camera On/Off
             </div>
+            <div style={{ display: 'flex', flexDirection: 'row' }}>
+              <div className="info_title"> Display Name </div>
+              <input className="room_name_input" type="text" onChange={onChangeDisplayName} />
+            </div>
           </div>
         </div>
         <div className="room_info">
           <div className="info_title"> Room Name </div>
           <input className="room_name_input" type="text" onChange={onChangeRoomName} />
-          <div className='button_join'>
+          <div className='button_join' onClick={onClickJoin}>
             Join
           </div>
+          <div className='button_stop' onClick={onClickLeave}>
+            Leave
+          </div>
+        </div>
+        <div className="rooms">
+        {showLocal?
+          <div className="video_container">
+            <Media videoTrack={video} isLocal={false} />
+            <table>
+              <tr>
+                <td align="center" width="30%"> Name </td>
+                <td align="center"> {displayName} (me) </td>
+              </tr>
+              <tr>
+                <td align="center" width="30%"> id </td>
+                <td align="center"> - </td>
+              </tr>
+              <tr>
+                <td align="center" width="30%"> Resolution </td>
+                <td align="center"> - </td>
+              </tr>
+            </table>
+          </div> : null
+        }
+        {renderParticipants(participants)}
         </div>
       </div>
     </div>
@@ -97,3 +154,30 @@ function App() {
 }
 
 export default App;
+
+const renderParticipants = (participants: Map<string, VmeetingUser>) => {
+  const view: JSX.Element[] = [];
+  participants.forEach((participant, id) => {
+    if (participant.isMe) return;
+    view.push(
+      <div className="video_container">
+        <Media key={id} audioTrack={participant.audio} videoTrack={participant.video} isLocal={false} />
+        <table>
+          <tr>
+            <td align="center" width="30%"> Name </td>
+            <td align="center"> {participant.name} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> id </td>
+            <td align="center"> - </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> Resolution </td>
+            <td align="center"> - </td>
+          </tr>
+        </table>
+      </div>
+    );
+  });
+  return view;
+};

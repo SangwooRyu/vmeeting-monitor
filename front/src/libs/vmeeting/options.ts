@@ -11,6 +11,7 @@ export const initAPIOptions = {};
 export const baseConnectionOptions = {
   hosts: {
     domain: TARGET_VMEETING,
+    anonymousdomain: `guest.${TARGET_VMEETING}`,
     focus: `focus@auth.${TARGET_VMEETING}/focus`,
     muc: `muc.${TANENT}.${TARGET_VMEETING}`,
   },
