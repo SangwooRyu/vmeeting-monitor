@@ -8,35 +8,10 @@ const vmConf = new VmeetingConference();
 export const useVmeetingSpace = () => {
   const app = useVmeeting();
   const [spaceName, setSpaceName] = useState<string>();
-  const [roomName, setRoomName] = useState<string>();
 
   const [participants, setParticipants] = useState<Map<string, VmeetingUser>>(new Map());
-  const [presenters, setPresenters] = useState<string[]>([]);
-  const [rooms, setRooms] = useState<Map<string, string[]>>(new Map());
-
-  const nowRoomParticipants = useMemo<Map<string, VmeetingUser>>(() => {
-    const ps = new Map();
-    if (roomName) {
-      rooms.get(roomName)?.forEach((pId) => {
-        const p = participants.get(pId);
-        if (p) {
-          ps.set(pId, p)
-        }
-      });
-    }
-    return ps;
-  }, [rooms, roomName, participants]);
-
-  const nowPresenters = useMemo<Map<string, VmeetingUser>>(() => {
-    const ps = new Map();
-    presenters.forEach((pId) => {
-      const p = participants.get(pId);
-      if (p) {
-        ps.set(pId, p)
-      }
-    });
-    return ps;
-  }, [presenters, participants]);
+  const [localStats, setLocalStats] = useState<any>({});
+  const [remoteStats, setRemoteStats] = useState<Map<string, any>>(new Map());
 
   useEffect(() => {
     if (spaceName) {
@@ -46,18 +21,19 @@ export const useVmeetingSpace = () => {
       }
 
       const onParticipantsChanged: VmeetingConferenceEventListener['ON_PARTICIPANTS_CHANGED'] = (participants) => setParticipants(participants);
-      const onPresentersChanged: VmeetingConferenceEventListener['ON_PRESENTERS_CHANGED'] = (presenters) => setPresenters(presenters);
-      const onRoomsChanged: VmeetingConferenceEventListener['ON_ROOMS_CHANGED'] = (rooms) => setRooms(rooms);
+      const onLocalStatsChanged: VmeetingConferenceEventListener['ON_LOCAL_STATS_CHANGED'] = (stats) => setLocalStats(stats);
+      const onRemoteStatsChanged: VmeetingConferenceEventListener['ON_REMOTE_STATS_CHANGED'] = (stats) => setRemoteStats(stats);
 
       vmConf.subscribe('ON_PARTICIPANTS_CHANGED',onParticipantsChanged);
-      vmConf.subscribe('ON_PRESENTERS_CHANGED', onPresentersChanged);
-      vmConf.subscribe('ON_ROOMS_CHANGED', onRoomsChanged);
+      vmConf.subscribe('ON_LOCAL_STATS_CHANGED', onLocalStatsChanged);
+      vmConf.subscribe('ON_REMOTE_STATS_CHANGED', onRemoteStatsChanged);
+
       vmConf.enter({ name: spaceName, me: app.me });
       app.conference = vmConf;
       return () => {
         vmConf.unsubscribe('ON_PARTICIPANTS_CHANGED',onParticipantsChanged);
-        vmConf.unsubscribe('ON_PRESENTERS_CHANGED', onPresentersChanged);
-        vmConf.unsubscribe('ON_ROOMS_CHANGED', onRoomsChanged);
+        vmConf.unsubscribe('ON_LOCAL_STATS_CHANGED', onLocalStatsChanged);
+        vmConf.unsubscribe('ON_REMOTE_STATS_CHANGED', onRemoteStatsChanged);
         vmConf.exit();
         app.conference = undefined;
       };
@@ -80,8 +56,8 @@ export const useVmeetingSpace = () => {
 
   return {
     participants,
-    nowPresenters,
-    nowRoomParticipants,
+    localStats,
+    remoteStats,
     enterSpace,
     exitSpace,
   };

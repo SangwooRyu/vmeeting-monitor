@@ -43,7 +43,6 @@ function App() {
       init();
       return () => {
         app.me.unsubscribe("ON_VIDEO_CHANGED", onVideoChange);
-
       };
     }
   }, [app]);
@@ -52,7 +51,7 @@ function App() {
     document.getElementById('root')?.setAttribute('style', 'overflow-y: auto');
   }, []);
 
-  const { enterSpace, exitSpace, participants } = useVmeetingSpace();
+  const { enterSpace, exitSpace, participants, localStats, remoteStats } = useVmeetingSpace();
   const onClickJoin = () => {
     if(!app?.me){
       alert('Vmeeting not set!');
@@ -76,6 +75,47 @@ function App() {
     exitSpace();
     setShowLocal(false);
   }
+
+  const renderMe = (localStats: any) => {
+    const view: JSX.Element[] = [];
+    const id = app?.conference?._conference? app.conference._conference.myUserId() : '-';
+
+    let framerate: any = '-', resolution: any = '-', packetLoss: any = '-';
+    if (id && localStats && localStats?.framerate && localStats.framerate[id])
+      framerate = Object.values(localStats.framerate[id])[0];
+    if (id && localStats && localStats.resolution && localStats.resolution[id])
+      resolution = Object.values(localStats.resolution[id])[0];
+    if (id && localStats && localStats.packetLoss)
+      packetLoss = localStats.packetLoss.total;
+    view.push(
+      <div className="video_container">
+        <Media videoTrack={video} isLocal={true} />
+        <table>
+          <tr>
+            <td align="center" width="30%"> Name </td>
+            <td align="center"> {app?.me.name} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> id </td>
+            <td align="center"> {id} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> Resolution </td>
+            <td align="center"> {resolution.width? `${resolution.width}×${resolution.height}` : '-'} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> Framerate </td>
+            <td align="center"> {framerate} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> Packet Loss </td>
+            <td align="center"> {packetLoss} </td>
+          </tr>
+        </table>
+      </div>
+    );
+    return view;
+  };
 
   return (
     <div className="App" style={{ width: '100%', height: '100%', display: 'flex' }}>
@@ -132,25 +172,9 @@ function App() {
         </div>
         <div className="rooms">
         {showLocal?
-          <div className="video_container">
-            <Media videoTrack={video} isLocal={false} />
-            <table>
-              <tr>
-                <td align="center" width="30%"> Name </td>
-                <td align="center"> {displayName} (me) </td>
-              </tr>
-              <tr>
-                <td align="center" width="30%"> id </td>
-                <td align="center"> - </td>
-              </tr>
-              <tr>
-                <td align="center" width="30%"> Resolution </td>
-                <td align="center"> - </td>
-              </tr>
-            </table>
-          </div> : null
+          renderMe(localStats) : null
         }
-        {renderParticipants(participants)}
+        {renderParticipants(participants, localStats, remoteStats)}
         </div>
       </div>
     </div>
@@ -159,10 +183,19 @@ function App() {
 
 export default App;
 
-const renderParticipants = (participants: Map<string, VmeetingUser>) => {
+const renderParticipants = (participants: Map<string, VmeetingUser>, localStats: any, remoteStats: any) => {
   const view: JSX.Element[] = [];
   participants.forEach((participant, id) => {
     if (participant.isMe) return;
+    let framerate: any = '-', resolution: any = '-', packetLoss: any = '-';
+    if (localStats && localStats?.framerate && localStats.framerate[id])
+      framerate = Object.values(localStats.framerate[id])[0];
+    if (localStats && localStats.resolution && localStats.resolution[id]){
+      resolution = Object.values(localStats.resolution[id])[0];
+    }
+    if (remoteStats && remoteStats.get(id) && remoteStats.get(id).packetLoss){
+      packetLoss = remoteStats.get(id).packetLoss.total;
+    }
     view.push(
       <div className="video_container">
         <Media key={id} audioTrack={participant.audio} videoTrack={participant.video} isLocal={false} />
@@ -173,11 +206,19 @@ const renderParticipants = (participants: Map<string, VmeetingUser>) => {
           </tr>
           <tr>
             <td align="center" width="30%"> id </td>
-            <td align="center"> - </td>
+            <td align="center"> {id} </td>
           </tr>
           <tr>
             <td align="center" width="30%"> Resolution </td>
-            <td align="center"> - </td>
+            <td align="center"> {resolution.width? `${resolution.width}×${resolution.height}` : '-'} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> Framerate </td>
+            <td align="center"> {framerate} </td>
+          </tr>
+          <tr>
+            <td align="center" width="30%"> Packet Loss </td>
+            <td align="center"> {packetLoss} </td>
           </tr>
         </table>
       </div>

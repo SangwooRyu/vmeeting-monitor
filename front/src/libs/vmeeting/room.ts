@@ -14,6 +14,8 @@ export type VmeetingConferenceEventListener = {
   ON_PARTICIPANTS_CHANGED: (participants: Map<string, VmeetingUser>) => void;
   ON_ROOMS_CHANGED: (rooms: Map<string, string[]>) => void;
   ON_PRESENTERS_CHANGED: (presenters: string[]) => void;
+  ON_LOCAL_STATS_CHANGED: (stats: any) => void;
+  ON_REMOTE_STATS_CHANGED: (stats: Map<string, any>) => void;
 };
 
 export type VmeetingConferenceEvent = keyof VmeetingConferenceEventListener;
@@ -30,6 +32,9 @@ export class VmeetingConference {
   presenters: string[];
   presentersMutex: Mutex;
   roomname?: string;
+  localStats: any;
+  remoteStats: Map<string, any>;
+  remoteStatsMutex: Mutex;
 
   listeners: {
     [property in VmeetingConferenceEvent]: {
@@ -45,13 +50,19 @@ export class VmeetingConference {
     this.presenters = [];
     this.presentersMutex = new Mutex();
 
+    this.localStats = {};
+    this.remoteStats = new Map();
+    this.remoteStatsMutex = new Mutex();
+
     this._conference = undefined;
     this._connection = undefined;
 
     this.listeners = {
       'ON_PARTICIPANTS_CHANGED': [],
       'ON_PRESENTERS_CHANGED': [],
-      'ON_ROOMS_CHANGED': []
+      'ON_ROOMS_CHANGED': [],
+      'ON_LOCAL_STATS_CHANGED': [],
+      'ON_REMOTE_STATS_CHANGED' : []
     }
   }
 
@@ -268,12 +279,34 @@ export class VmeetingConference {
         conference.removeCommandListener('EXIT_PLATFORM', onExitPlatform);
       };
 
+      const onLocalStatUpdate = (stats: any) => {
+        //console.log('Local Stat Updated ', stats);
+        this.setLocalStats(stats);
+      };
+
+      const onRemoteStatUpdate = async (id: any, stats: any) => {
+        //console.log('Remote Stat Updated ', id, stats);
+        const release = await this.remoteStatsMutex.acquire();
+        const newRemoteStats = new Map<string, any>();
+        this.remoteStats.forEach((_id, _stats) => {
+          newRemoteStats.set(_id, _stats);
+        });
+        if (!newRemoteStats.get(id)) {
+          newRemoteStats.set(id, stats);
+        }
+        this.setRemoteStats(newRemoteStats);
+        release();
+      };
+
       conference.on(vmeetingAPI._jitsi.events.conference.CONFERENCE_JOINED, onJoined);
       conference.on(vmeetingAPI._jitsi.events.conference.CONFERENCE_LEFT, onLeft);
       conference.on(window.JitsiMeetJS.events.conference.USER_JOINED, onOtherJoin);
       conference.on(window.JitsiMeetJS.events.conference.USER_LEFT, onOtherLeft);
       conference.on(window.JitsiMeetJS.events.conference.TRACK_ADDED, onTrackAdded);
       conference.on(window.JitsiMeetJS.events.conference.TRACK_REMOVED, onTrackRemoved);
+
+      conference.on(window.JitsiMeetJS.events.connectionQuality.LOCAL_STATS_UPDATED, onLocalStatUpdate);
+      conference.on(window.JitsiMeetJS.events.connectionQuality.REMOTE_STATS_UPDATED, onRemoteStatUpdate);
 
       conference.addCommandListener('ENTER_ROOM', onEnterRoom);
       conference.addCommandListener('EXIT_ROOM', onExitRoom);
@@ -300,6 +333,8 @@ export class VmeetingConference {
     this.participants = new Map();
     this.presenters = [];
     this.rooms = new Map();
+    this.localStats = {};
+    this.remoteStats = new Map();
   }
 
   enterRoom(name: string) {
@@ -372,5 +407,19 @@ export class VmeetingConference {
     this.listeners.ON_ROOMS_CHANGED.forEach((l) => {
       l.listener(rooms);
     })
+  }
+
+  setLocalStats(stats: any){
+    this.localStats = stats;
+    this.listeners.ON_LOCAL_STATS_CHANGED.forEach((l) => {
+      l.listener(stats);
+    });
+  }
+
+  setRemoteStats(stats: Map<string, any>){
+    this.remoteStats = stats;
+    this.listeners.ON_REMOTE_STATS_CHANGED.forEach((l) => {
+      l.listener(stats);
+    });
   }
 }
