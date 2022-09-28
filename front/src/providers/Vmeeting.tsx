@@ -16,7 +16,7 @@ const VmeetingProvider = ({ children }: Props) => {
   const [vmeeting, setVmeeting] = useState<Vmeeting>();
   useEffect(() => {
     const _vmeeting = new Vmeeting({
-      me: new VmeetingMe({ id: "me", vmeetingId: "testId" }),
+      me: new VmeetingMe({ id: "me", name: "test1" }),
     });
 
     const init = async () => {

@@ -5,28 +5,24 @@ import { JitsiMediaDevices, JitsiTrack } from './types';
 
 export class VmeetingUser {
   id: string;
-  vmeetingId: string;
   name?: string;
   audio?: VmeetingTrackAudio;
   video?: VmeetingTrackVideo;
   isMe: boolean;
   constructor({
     id,
-    vmeetingId,
     name,
     audio,
     video,
     isMe = false,
   }: {
     id: string;
-    vmeetingId: string;
     name?: string;
     audio?: VmeetingTrackAudio;
     video?: VmeetingTrackVideo;
     isMe?: boolean;
   }) {
     this.id = id;
-    this.vmeetingId = vmeetingId;
     this.name = name;
     this.audio = audio;
     this.video = video;
@@ -56,18 +52,16 @@ export class VmeetingMe extends VmeetingUser {
 
   constructor({
     id,
-    vmeetingId,
     name,
     audio,
     video,
   }: {
     id: string;
-    vmeetingId: string;
     name?: string;
     audio?: VmeetingTrackLocalAudio;
     video?: VmeetingTrackLocalVideo;
   }) {
-    super({ id, vmeetingId, name, isMe: true });
+    super({ id, name, isMe: true });
     this.audio = audio;
     this.video = video;
     this.devices = [];
@@ -75,6 +69,10 @@ export class VmeetingMe extends VmeetingUser {
       ON_AUDIO_CHANGED: [],
       ON_VIDEO_CHANGED: [],
     };
+  }
+
+  setMyName(name: string) {
+    this.name = name;
   }
 
   // * return new video track

@@ -12,7 +12,6 @@ import './App.css';
 function App() {
   const app = useVmeeting();
   const [video, setVideo] = useState<VmeetingTrackLocalVideo>();
-  const [rooms, setRooms] = useState<Map<string, { participants: Map<string, VmeetingUser> }>>(new Map());
   const [devices, setDevices] = useState<JitsiMediaDevices[]>();
 
   const [displayName, setDisplayName] = useState('');
@@ -55,6 +54,10 @@ function App() {
 
   const { enterSpace, exitSpace, participants } = useVmeetingSpace();
   const onClickJoin = () => {
+    if(!app?.me){
+      alert('Vmeeting not set!');
+      return;
+    }
     if (roomName === '') {
       alert('Room Name cannot be empty!');
       return;
@@ -65,6 +68,7 @@ function App() {
     }
     console.log(`Display Name is ${displayName}`);
     console.log(`Entering ${roomName}..`);
+    app?.me.setMyName(displayName);
     enterSpace(roomName);
     setShowLocal(true);
   }

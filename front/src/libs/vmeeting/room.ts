@@ -89,15 +89,15 @@ export class VmeetingConference {
       this._conference = conference;
 
       // set user display name to user.id
-      //conference.setDisplayName((jwtDecode(jwt) as { context: { user: { id: string } } }).context.user.id);
-      conference.setDisplayName('test');
+      conference.setDisplayName(JSON.stringify({ name: me.name }));
 
       const onOtherJoin = (pId: string, p: JitsiParticipant) => {
         const newPs = new Map<string, VmeetingUser>();
         this.participants.forEach((p, id) => {
             newPs.set(id, p);
         });
-        newPs.set(pId, new VmeetingUser({ id: pId, vmeetingId: p._displayName, isMe: pId === conference.myUserId() }));
+        const dn = JSON.parse(p._displayName);
+        newPs.set(pId, new VmeetingUser({ id: pId, name: dn.name, isMe: pId === conference.myUserId() }));
         this.setParticipants(newPs);
       };
 
@@ -115,7 +115,7 @@ export class VmeetingConference {
         const pId = track.getParticipantId();
         const p = this.participants.get(pId);
         if (!p) return;
-        const newP = new VmeetingUser({ id: p.id, vmeetingId: p.vmeetingId, audio: p.audio, video: p.video, isMe: false });
+        const newP = new VmeetingUser({ id: p.id, name: p.name, audio: p.audio, video: p.video, isMe: false });
         switch (track.getType()) {
           case 'video':
             if (newP.video) 
@@ -145,7 +145,7 @@ export class VmeetingConference {
         const pId = track.getParticipantId();
         const p = this.participants.get(pId);
         if (!p) return;
-        const newP = new VmeetingUser({ id: p.id, vmeetingId: p.vmeetingId, audio: p.audio, video: p.video, isMe: false });
+        const newP = new VmeetingUser({ id: p.id, name: p.name, audio: p.audio, video: p.video, isMe: false });
         switch (track.getType()) {
           case 'video':
             newP.video?.deconstructor();
